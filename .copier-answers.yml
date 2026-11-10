@@ -1,0 +1,12 @@
+# Changes here will be overwritten by Copier; do not edit manually.
+_commit: e21e607
+_src_path: ./fullstack-template
+description: 'Discounts and promotions finder: filter by your payment methods, track
+    which banks pay back best'
+frontend: vue
+include_dbt: true
+include_etl: true
+project_name: Don Mango
+project_slug: don-mango
+python_version: '3.12'
+template: webapp
