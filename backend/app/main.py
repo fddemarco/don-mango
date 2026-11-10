@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.observability import configure_logging, request_logging
-from app.routers import cron, data, health, pipelines, runs, transform
+from app.routers import cron, data, health, insights, pipelines, promotions, runs, transform
 
 
 def create_app() -> FastAPI:
@@ -18,7 +18,7 @@ def create_app() -> FastAPI:
     )
 
     api = APIRouter(prefix="/api")
-    for module in [health, pipelines, runs, data, cron, transform]:
+    for module in [health, promotions, insights, pipelines, runs, data, cron, transform]:
         api.include_router(module.router)
     app.include_router(api)
     return app

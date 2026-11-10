@@ -4,4 +4,7 @@ sources:
   - name: raw
     schema: raw
     tables:
-      - name: orders
+      - name: promotions
+        description: >
+          Normalized promotions from every provider (app/etl/promotions.py), as dlt scd2
+          history: one row per version, active while `_dlt_valid_to` is null.

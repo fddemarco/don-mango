@@ -27,25 +27,29 @@ PIPELINES_DIR = Path(tempfile.gettempdir()) / "dlt-pipelines"
 
 def run_pipeline(session: Session, pipeline: Pipeline) -> RunRead:
     assert pipeline.id is not None, "pipeline must be saved before it runs"
-    run = Run(pipeline_id=pipeline.id, status=RunStatus.running)
+    # Read what the load needs before committing: commit expires `pipeline`, and touching
+    # it again would hold a transaction open (idle) for the whole load.
+    pipeline_id, name, source = pipeline.id, pipeline.name, pipeline.source
+    dataset, params = pipeline.dataset, pipeline.params
+    run = Run(pipeline_id=pipeline_id, status=RunStatus.running)
     session.add(run)
     session.commit()
     start = time.perf_counter()
 
     try:
         dlt_pipeline = dlt.pipeline(
-            pipeline_name=f"pipeline_{pipeline.id}",
+            pipeline_name=f"pipeline_{pipeline_id}",
             destination=dlt.destinations.postgres(credentials=direct_database_url()),
-            dataset_name=pipeline.dataset,
+            dataset_name=dataset,
             pipelines_dir=str(PIPELINES_DIR),
         )
-        dlt_pipeline.extract(get_source(pipeline.source, pipeline.params))
+        dlt_pipeline.extract(get_source(source, params))
         counts = dlt_pipeline.normalize().row_counts
         dlt_pipeline.load()
         run.rows_loaded = sum(n for table, n in counts.items() if not table.startswith("_dlt"))
         run.status = RunStatus.success
     except Exception as exc:
-        log.exception("pipeline_run_failed", extra={"pipeline": pipeline.name})
+        log.exception("pipeline_run_failed", extra={"pipeline": name})
         run.status = RunStatus.failed
         run.error = f"{exc}\n\n{traceback.format_exc()}"
     finally:
@@ -56,7 +60,7 @@ def run_pipeline(session: Session, pipeline: Pipeline) -> RunRead:
     log.info(
         "pipeline_run_finished",
         extra={
-            "pipeline": pipeline.name,
+            "pipeline": name,
             "run_id": run.id,
             "status": run.status,
             "rows_loaded": run.rows_loaded,

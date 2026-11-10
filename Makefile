@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install dev dev-api dev-web test test-api test-web test-db lint fmt gen-api build deploy deploy-prod dbt-build
+.PHONY: help install dev dev-api dev-web test test-api test-web test-db lint fmt gen-api build deploy deploy-prod dbt-build seed
 
 API_PORT ?= 8000
 WEB_PORT ?= 5173
@@ -56,3 +56,6 @@ deploy-prod: ## Production deployment on Vercel
 
 dbt-build: ## Run `dbt build` against DATABASE_URL_UNPOOLED
 	cd backend && uv run python -m app.transform build
+
+seed: ## Load the offline sample promotions (with history) and build the marts
+	cd backend && uv run python -m app.seed

@@ -5,11 +5,13 @@ description: Add a new dlt data source (API, file, database) that pipelines can 
 
 # Add a dlt source
 
+**Promotion providers** (banks, wallets, aggregators) must yield `PromotionRecord`s through `promotions_resource` from `app/etl/promotions.py`, like `sources/sample_promotions.py`. Keep `provider` constant per source (it's the scd2 partition: each run must be a full snapshot of that provider), set a stable `external_id`, and use the pipeline dataset `raw`. If the provider already publishes JSON in the normalized shape, no code is needed: create a pipeline with the `promotions_feed` source. Other kinds of data follow the generic steps below.
+
 A source is a Python factory registered in `backend/app/etl/registry.py`. A pipeline row (`public.pipeline`) points at it by key and passes its `params` JSON as keyword arguments.
 
 ## Steps
 
-1. **Create** `backend/app/etl/sources/<name>.py`, using `example.py` as the reference:
+1. **Create** `backend/app/etl/sources/<name>.py`, using `sample_promotions.py` as the reference:
    ```python
    import dlt
    from dlt.sources.helpers import requests  # retrying requests wrapper
@@ -38,6 +40,7 @@ A source is a Python factory registered in `backend/app/etl/registry.py`. A pipe
 5. If you added a dependency, use `cd backend && uv add <pkg>`. Some sources need a dlt extra, e.g. `uv add "dlt[filesystem]"`.
 
 ## Gotchas
+
 - dlt normalizes names to snake_case, and nested lists become child tables (`<table>__<field>`).
 - Load into the pipeline's `dataset` (a Postgres schema). Don't set `dataset_name` inside the source.
 - The runner sets the Postgres destination (direct connection). Don't create your own destination or connection.

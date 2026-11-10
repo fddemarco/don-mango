@@ -1,0 +1,26 @@
+-- One row per promotion version (dlt scd2). `promotion_key` is stable across versions.
+select
+    provider || ':' || external_id as promotion_key,
+    _dlt_id as version_id,
+    provider,
+    external_id,
+    title,
+    description,
+    merchant,
+    category,
+    benefit_type,
+    discount_pct,
+    discount_amount,
+    cap_amount,
+    min_purchase,
+    installments,
+    currency,
+    coalesce(payment_methods::jsonb, '[]') as payment_methods,
+    coalesce(days_of_week::jsonb, '[]') as days_of_week,
+    valid_from,
+    valid_to,
+    channel,
+    url,
+    _dlt_valid_from as listed_from,
+    _dlt_valid_to as listed_to
+from {{ source('raw', 'promotions') }}

@@ -1,7 +1,19 @@
 version: 2
 
 models:
-  - name: stg_orders
+  - name: stg_promotions
     columns:
-      - name: order_id
+      - name: version_id
         data_tests: [unique, not_null]
+      - name: promotion_key
+        data_tests: [not_null]
+      - name: category
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [supermarket, food, gym, events, transport, travel, fuel, shopping, other]
+      - name: benefit_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [percent_off, cashback, fixed_amount, installments]

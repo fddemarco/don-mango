@@ -30,4 +30,5 @@ def run_enabled_pipelines(session: Session = Depends(get_session)) -> CronResult
     enabled = select(Pipeline).where(col(Pipeline.enabled)).order_by(col(Pipeline.id))
     pipelines = session.exec(enabled).all()
     runs = [run_pipeline(session, p) for p in pipelines]
+    session.close()  # don't hold a database connection open during the dbt build
     return CronResult(runs=runs, transform=build())

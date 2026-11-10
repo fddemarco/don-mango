@@ -1,16 +1,20 @@
 """Registry of available dlt sources.
 
 A ``Pipeline`` row in Postgres references a source by its key here; its
-``params`` dict is passed to the factory as keyword arguments.
+``params`` dict is passed to the factory as keyword arguments. Promotion sources load
+``promotions`` into the pipeline's dataset, which must be ``raw`` (dbt reads
+``raw.promotions``).
 """
 
 from collections.abc import Callable
 from typing import Any
 
-from app.etl.sources.example import example_source
+from app.etl.sources.promotions_feed import promotions_feed_source
+from app.etl.sources.sample_promotions import sample_promotions_source
 
 SOURCES: dict[str, Callable[..., Any]] = {
-    "example": example_source,
+    "sample_promotions": sample_promotions_source,
+    "promotions_feed": promotions_feed_source,
 }
 
 

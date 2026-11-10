@@ -22,3 +22,12 @@ export function errorMessage(error: unknown): string {
   }
   return "Request failed";
 }
+
+export type Promotion = Schemas["Promotion"];
+export type PromotionSearch = Schemas["PromotionSearch"];
+export type PaymentMethod = Schemas["PaymentMethod"];
+export type PaymentKind = Schemas["PaymentKind"];
+export type Category = Schemas["Category"];
+export type Catalog = Schemas["Catalog"];
+export type IssuerScore = Schemas["IssuerScore"];
+export type IssuerMonth = Schemas["IssuerMonth"];

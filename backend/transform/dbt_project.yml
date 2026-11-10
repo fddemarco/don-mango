@@ -12,3 +12,7 @@ models:
     marts:
       +schema: marts
       +materialized: table
+
+vars:
+  # How far back promotion_days (and so the "best banks" ranking) looks.
+  history_days: 365

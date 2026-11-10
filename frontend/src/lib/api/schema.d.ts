@@ -24,6 +24,83 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/promotions/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Search Promotions */
+    post: operations["search_promotions_api_promotions_search_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/promotions/catalog": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Catalog
+     * @description Values to filter by and to build a wallet from (issuers/networks seen in the data).
+     */
+    get: operations["catalog_api_promotions_catalog_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/insights/issuers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Rank Issuers
+     * @description Issuers ranked by how much they historically saved on a typical purchase.
+     */
+    get: operations["rank_issuers_api_insights_issuers_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/insights/issuers/monthly": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Issuers By Month
+     * @description The same metric per calendar month, to see trends.
+     */
+    get: operations["issuers_by_month_api_insights_issuers_monthly_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/pipelines/sources": {
     parameters: {
       query?: never;
@@ -207,6 +284,36 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /**
+     * BenefitType
+     * @enum {string}
+     */
+    BenefitType: "percent_off" | "cashback" | "fixed_amount" | "installments";
+    /** Catalog */
+    Catalog: {
+      /** Categories */
+      categories: components["schemas"]["Category"][];
+      /** Kinds */
+      kinds: components["schemas"]["PaymentKind"][];
+      /** Issuers */
+      issuers: string[];
+      /** Networks */
+      networks: string[];
+    };
+    /**
+     * Category
+     * @enum {string}
+     */
+    Category:
+      | "supermarket"
+      | "food"
+      | "gym"
+      | "events"
+      | "transport"
+      | "travel"
+      | "fuel"
+      | "shopping"
+      | "other";
     /** Column */
     Column: {
       /** Name */
@@ -231,6 +338,54 @@ export interface components {
       status: string;
       /** Database */
       database: string;
+    };
+    /** IssuerMonth */
+    IssuerMonth: {
+      /**
+       * Month
+       * Format: date
+       */
+      month: string;
+      /** Issuer */
+      issuer: string;
+      /** Avg Daily Savings */
+      avg_daily_savings: number;
+      /** Days With Promotions */
+      days_with_promotions: number;
+    };
+    /** IssuerScore */
+    IssuerScore: {
+      /** Issuer */
+      issuer: string;
+      /**
+       * Avg Daily Savings
+       * @description Best savings on `amount` the issuer offered each day, averaged over the window (days without promotions count as 0). The ranking metric.
+       */
+      avg_daily_savings: number;
+      /** Best Savings */
+      best_savings: number;
+      /** Days With Promotions */
+      days_with_promotions: number;
+      /** Avg Active Promotions */
+      avg_active_promotions: number;
+      /** Avg Discount Pct */
+      avg_discount_pct: number | null;
+    };
+    /**
+     * PaymentKind
+     * @enum {string}
+     */
+    PaymentKind: "credit" | "debit" | "prepaid" | "wallet";
+    /**
+     * PaymentMethod
+     * @description A payment method a promotion requires. `None` means "any" for that field.
+     */
+    PaymentMethod: {
+      /** Issuer */
+      issuer?: string | null;
+      /** Network */
+      network?: string | null;
+      kind?: components["schemas"]["PaymentKind"] | null;
     };
     /** PipelineCreate */
     PipelineCreate: {
@@ -303,6 +458,85 @@ export interface components {
       params?: {
         [key: string]: unknown;
       } | null;
+    };
+    /** Promotion */
+    Promotion: {
+      /** Promotion Key */
+      promotion_key: string;
+      /** Provider */
+      provider: string;
+      /** Title */
+      title: string;
+      /** Description */
+      description: string | null;
+      /** Merchant */
+      merchant: string;
+      category: components["schemas"]["Category"];
+      benefit_type: components["schemas"]["BenefitType"];
+      /** Discount Pct */
+      discount_pct: number | null;
+      /** Discount Amount */
+      discount_amount: number | null;
+      /** Cap Amount */
+      cap_amount: number | null;
+      /** Min Purchase */
+      min_purchase: number | null;
+      /** Installments */
+      installments: number | null;
+      /** Currency */
+      currency: string;
+      /** Payment Methods */
+      payment_methods: components["schemas"]["PaymentMethod"][];
+      /** Days Of Week */
+      days_of_week: number[];
+      /**
+       * Valid From
+       * Format: date
+       */
+      valid_from: string;
+      /**
+       * Valid To
+       * Format: date
+       */
+      valid_to: string;
+      /** Channel */
+      channel: string | null;
+      /** Url */
+      url: string | null;
+      /**
+       * Estimated Savings
+       * @description For `amount`, when given
+       */
+      estimated_savings: number | null;
+    };
+    /** PromotionSearch */
+    PromotionSearch: {
+      /**
+       * Wallet
+       * @description Only promotions payable with one of these methods (None: no filter)
+       */
+      wallet?: components["schemas"]["PaymentMethod"][] | null;
+      category?: components["schemas"]["Category"] | null;
+      /**
+       * Q
+       * @description Matches title, merchant or description
+       */
+      q?: string | null;
+      /**
+       * Day
+       * @description Promotions valid that day (default today)
+       */
+      day?: string | null;
+      /**
+       * Amount
+       * @description Purchase amount to estimate
+       */
+      amount?: number | null;
+      /**
+       * Limit
+       * @default 100
+       */
+      limit?: number;
     };
     /** RunRead */
     RunRead: {
@@ -394,6 +628,128 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Health"];
+        };
+      };
+    };
+  };
+  search_promotions_api_promotions_search_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PromotionSearch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Promotion"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  catalog_api_promotions_catalog_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Catalog"];
+        };
+      };
+    };
+  };
+  rank_issuers_api_insights_issuers_get: {
+    parameters: {
+      query?: {
+        category?: components["schemas"]["Category"] | null;
+        kind?: components["schemas"]["PaymentKind"] | null;
+        days?: number;
+        /** @description Typical purchase to value promotions at */
+        amount?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssuerScore"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  issuers_by_month_api_insights_issuers_monthly_get: {
+    parameters: {
+      query?: {
+        category?: components["schemas"]["Category"] | null;
+        kind?: components["schemas"]["PaymentKind"] | null;
+        days?: number;
+        amount?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssuerMonth"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
