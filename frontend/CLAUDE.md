@@ -30,6 +30,8 @@ src/
 
 Test pages the way a user sees them: render the page with `@testing-library/vue`, mock the `api` client at the module boundary (see `views/HomeView.test.ts`), and assert on visible text. Add unit tests only for stable pure helpers (`lib/format.ts`).
 
+Keep tests fast (see "Fast tests and experiments" in the root `CLAUDE.md`): while iterating, run only the affected file (`pnpm test <path>`). One page test file covers its loaded, empty and error states and nothing more.
+
 ## Commands (from frontend/)
 
 - `pnpm test`: Vitest (jsdom)

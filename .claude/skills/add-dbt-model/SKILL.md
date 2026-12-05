@@ -17,7 +17,7 @@ Layout: `backend/transform/models/sources.yml` declares the dlt-loaded tables. `
 5. **Run**:
    - With the API running: `curl -X POST localhost:8000/api/transform/run`, or `?select=<model>+` to build that model and everything downstream of it.
    - From the shell: `make dbt-build` (uses `DATABASE_URL_UNPOOLED` from `.env`).
-   - In tests, `backend/tests/test_transform.py` shows the flow (load with dlt, then `POST /api/transform/run`). Extend it with an assertion on the mart's rows if the model matters.
+   - In tests, `backend/tests/test_promotions.py` shows the flow (load with dlt, then `POST /api/transform/run`). Extend it with an assertion on the mart's rows if the model matters. dbt builds are slow: keep them to one or two `slow`-marked tests, and select only the model while iterating (`?select=<model>+`).
    - In production, Vercel Cron runs `dbt build` after the pipelines (`/api/cron/run-pipelines`).
 6. Check the results in the UI's Data page. Mart tables show up under `marts.`; staging models are views and aren't listed.
 

@@ -19,8 +19,8 @@ def database_url() -> str:
     url = get_settings().database_url
     if not url:
         raise RuntimeError(
-            "DATABASE_URL is not set. Run `neon checkout dev --create` to create a Neon dev "
-            "branch and write its connection strings to .env."
+            "DATABASE_URL is not set. Copy .env.example to .env and start the local "
+            "Postgres with `make db`."
         )
     return url
 

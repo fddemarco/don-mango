@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install dev dev-api dev-web test test-api test-web test-db lint fmt gen-api build deploy deploy-prod dbt-build seed
+.PHONY: help install dev dev-api dev-web test test-api test-web db db-stop db-reset lint fmt gen-api build deploy deploy-prod dbt-build seed
 
 API_PORT ?= 8000
 WEB_PORT ?= 5173
@@ -23,15 +23,20 @@ dev-web: ## Run the Vite dev server (proxies /api to the API)
 
 test: test-api test-web ## Run all tests
 
-test-api: ## Backend tests (against TEST_DATABASE_URL, see `make test-db`)
+test-api: ## Backend tests (against TEST_DATABASE_URL, the local test database)
 	cd backend && uv run pytest
 
 test-web:
 	cd frontend && pnpm test
 
-test-db: ## Create the Neon `test` branch; add the printed line to .env
-	neon branches create --name test
-	@echo "TEST_DATABASE_URL=$$(neon connection-string test)"
+db: ## Start the local Postgres (Docker) for dev and tests
+	docker compose up -d --wait db
+
+db-stop: ## Stop the local Postgres (keeps the data)
+	docker compose stop db
+
+db-reset: ## Delete the local Postgres data (dev and test databases)
+	docker compose down -v
 
 lint: ## Lint + typecheck everything
 	cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy .

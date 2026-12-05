@@ -1,6 +1,7 @@
-"""Backend tests run against a dedicated Neon branch, never the dev database.
+"""Backend tests run against the local test database (`app_test` in compose.yaml), never
+the dev database and never a cloud one.
 
-    make test-db   # creates the `test` branch and prints TEST_DATABASE_URL for .env
+    make db   # starts the local Postgres; TEST_DATABASE_URL comes from .env
 
 Each test starts from an empty database: every non-system schema is dropped.
 """
@@ -12,6 +13,7 @@ import pytest
 from dotenv import dotenv_values
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
+from sqlalchemy.exc import OperationalError
 
 from app import db
 from app.config import PROJECT_DIR, get_settings
@@ -27,25 +29,30 @@ def _test_database_url() -> str | None:
 
 def _reset(url: str) -> None:
     engine = create_engine(url)
-    with engine.begin() as conn:
-        schemas = conn.execute(
-            text(
-                "SELECT nspname FROM pg_namespace "
-                "WHERE nspname <> ALL(:system) AND nspname NOT LIKE 'pg\\_%'"
-            ),
-            {"system": SYSTEM_SCHEMAS},
-        ).scalars()
-        for schema in list(schemas):
-            conn.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
-        conn.execute(text("CREATE SCHEMA public"))
-    engine.dispose()
+    try:
+        with engine.begin() as conn:
+            schemas = conn.execute(
+                text(
+                    "SELECT nspname FROM pg_namespace "
+                    "WHERE nspname <> ALL(:system) AND nspname NOT LIKE 'pg\\_%'"
+                ),
+                {"system": SYSTEM_SCHEMAS},
+            ).scalars()
+            for schema in list(schemas):
+                conn.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+            conn.execute(text("CREATE SCHEMA public"))
+    except OperationalError as exc:
+        hint = "Can't reach TEST_DATABASE_URL. Is the local Postgres running (`make db`)?"
+        pytest.fail(f"{hint}\n{exc}")
+    finally:
+        engine.dispose()
 
 
 @pytest.fixture
 def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     url = _test_database_url()
     if not url:
-        pytest.fail("TEST_DATABASE_URL is not set (run `make test-db`)")
+        pytest.fail("TEST_DATABASE_URL is not set (copy .env.example to .env)")
     _reset(url)
     for var in ("DATABASE_URL", "DATABASE_URL_UNPOOLED"):
         monkeypatch.setenv(var, url)

@@ -27,6 +27,8 @@ package = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+addopts = "--strict-markers --durations=5"
+markers = ["slow: takes more than ~2s (full loads, dbt builds); skip with -m 'not slow'"]
 
 [tool.ruff]
 line-length = 100

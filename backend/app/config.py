@@ -11,9 +11,9 @@ PROJECT_DIR = BACKEND_DIR.parent
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=PROJECT_DIR / ".env", extra="ignore")
 
-    # Neon connection strings: pooled for request traffic, direct (unpooled) for bulk
-    # loads and DDL. Locally `neon checkout <branch>` writes them to .env; on Vercel the
-    # Neon integration sets them (with a database branch per preview deployment).
+    # Postgres connection strings: pooled for request traffic, direct (unpooled) for bulk
+    # loads and DDL. Locally .env points both at the Postgres from compose.yaml (`make db`);
+    # on Vercel the Neon integration sets them (with a database branch per preview).
     database_url: str | None = None
     database_url_unpooled: str | None = None
 

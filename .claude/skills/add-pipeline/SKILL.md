@@ -36,7 +36,7 @@ A source is a Python factory registered in `backend/app/etl/registry.py`. A pipe
    assert run["status"] == "success", run["error"]
    assert client.get("/api/data/tables").json() == [...]  # the tables a user will see
    ```
-4. Run `make lint test`. The UI's source dropdown picks up the new key automatically, so no frontend change is needed.
+4. Iterate with `uv run pytest tests/test_<name>_source.py` and keep test data small (a few rows prove the flow). Finish with `make lint test`. The UI's source dropdown picks up the new key automatically, so no frontend change is needed.
 5. If you added a dependency, use `cd backend && uv add <pkg>`. Some sources need a dlt extra, e.g. `uv add "dlt[filesystem]"`.
 
 ## Gotchas

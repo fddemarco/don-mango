@@ -8,15 +8,16 @@ Discounts and promotions finder: filter by your payment methods, track which ban
 
 - [uv](https://docs.astral.sh/uv/) (manages Python 3.12 automatically)
 - Node 22+ and [pnpm](https://pnpm.io/) 10+
-- [Neon CLI](https://neon.com/docs/cli) (`neon`) and [Vercel CLI](https://vercel.com/docs/cli) (`vercel`)
+- [Docker](https://docs.docker.com/get-docker/) with Compose (local Postgres for dev and tests)
+- [Vercel CLI](https://vercel.com/docs/cli) (`vercel`) to deploy
 - make
 
 ## Quick start
 
 ```bash
 make install
-neon link                     # pick or create the Neon project
-neon checkout dev --create    # dev branch; writes DATABASE_URL(_UNPOOLED) to .env
+cp .env.example .env          # points at the local Postgres
+make db                       # local Postgres 17 in Docker (dev + test databases)
 make dev                      # API http://localhost:8000/docs · UI http://localhost:5173
 ```
 
@@ -35,10 +36,11 @@ Open the UI: **Promotions** searches today's offers, **My wallet** stores your c
 ## Tests
 
 ```bash
-make test-db                  # once: Neon `test` branch; add the printed TEST_DATABASE_URL to .env
-make test                     # pytest (against the test branch) + vitest
+make test                     # pytest (against the local test database) + vitest
 make lint                     # ruff + mypy + typecheck + prettier
 ```
+
+Development and tests run locally only, never against Neon or Vercel. `make db-stop` stops the database; `make db-reset` deletes its data.
 
 ## Deploy (Vercel + Neon)
 

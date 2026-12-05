@@ -23,8 +23,8 @@ description: Add or change a FastAPI endpoint (route, models, tests) and regener
    - Use sync `def`. Use `HTTPException(404, "...")` for missing rows.
    - Log notable events with fields: `log.info("<name>_created", extra={"id": row.id})`.
 3. **Mount**: add the module to the router list in `backend/app/main.py`, if it's new.
-4. **Test**: add a use-case test to `backend/tests/test_<name>.py` with the `client` fixture: create, read back, update, delete through the API, plus the error cases a user can hit (404, 409, 422). Test behavior through HTTP, not internals.
+4. **Test**: add a use-case test to `backend/tests/test_<name>.py` with the `client` fixture: create, read back, update, delete through the API, plus the error cases a user can hit (404, 409, 422). Test behavior through HTTP, not internals. Keep it to what adds value: one flow and the errors that matter. Mark it `@pytest.mark.slow` if it takes more than ~2s.
 5. **Regenerate types**: `make gen-api`. This updates `frontend/src/lib/api/schema.d.ts`. For a short alias, add it in `frontend/src/lib/api/client.ts`, e.g. `export type Foo = Schemas["FooRead"]`.
-6. Run `make lint test`. Frontend typecheck errors usually mean callers need updating to the new schema.
+6. While iterating, run only `uv run pytest tests/test_<name>.py`. Finish with `make lint test` (under 30s). Frontend typecheck errors usually mean callers need updating to the new schema.
 
-New columns on existing tables aren't migrated. On a dev branch, reset with `neon branches reset dev --parent`, or add Alembic once production data exists.
+New columns on existing tables aren't migrated. Locally, recreate the databases with `make db-reset && make db`; add Alembic once production data exists.

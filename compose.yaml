@@ -1,0 +1,34 @@
+# Local Postgres for development and tests. Development, tests and debugging never use a
+# cloud database; Neon is for deployed environments only. Keep the image's major version
+# in line with the Neon project's.
+#   make db        start it (waits until it accepts connections)
+#   make db-stop   stop it, keeping the data
+#   make db-reset  delete the data (dev and test databases)
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: app
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+    configs:
+      - source: create-test-db
+        target: /docker-entrypoint-initdb.d/create-test-db.sql
+    healthcheck:
+      # TCP, not the socket: during first-run init the server only listens on the socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "app"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+configs:
+  create-test-db:
+    # Tests drop every schema in their database, so they get their own.
+    content: CREATE DATABASE app_test;
+
+volumes:
+  db:

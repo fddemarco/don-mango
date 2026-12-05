@@ -34,7 +34,7 @@ browser ──/api──▶ FastAPI (Vercel function) ──▶ Neon Postgres
                                                  staging, marts: dbt models
 ```
 
-- Connection strings come from the environment: `DATABASE_URL` (pooled, for requests) and `DATABASE_URL_UNPOOLED` (direct, for dlt/dbt loads and DDL). Locally, `neon checkout <branch>` writes them to `.env`. On Vercel, the Neon integration sets them and creates a database branch per preview deployment.
+- Connection strings come from the environment: `DATABASE_URL` (pooled, for requests) and `DATABASE_URL_UNPOOLED` (direct, for dlt/dbt loads and DDL). Locally, `.env` points both at the Postgres 17 from `compose.yaml` (`make db`), with a separate `app_test` database for tests. On Vercel, the Neon integration sets them and creates a database branch per preview deployment.
 - Tables are created on first database use (`app/db.py`). There are no migrations yet; add Alembic once schemas need to evolve in production.
 - A **pipeline** is a row in `public.pipeline`: `name`, `source` (a key in `backend/app/etl/registry.py`), `dataset` (target Postgres schema) and `params` (kwargs for the source factory).
 - `POST /api/pipelines/{id}/run` runs dlt **inside the request** and returns the finished `Run`. Vercel doesn't guarantee work after the response, and functions are capped by `maxDuration` in `vercel.json` (300s). Move longer loads to Vercel Workflow or Queues.
@@ -51,19 +51,18 @@ browser ──/api──▶ FastAPI (Vercel function) ──▶ Neon Postgres
 
 ## Commands
 
-| Task                                 | Command                                             |
-| ------------------------------------ | --------------------------------------------------- |
-| Install deps                         | `make install`                                      |
-| Neon dev branch -> `.env`            | `neon link`, then `neon checkout dev --create`      |
-| Run API (:8000) + UI (:5173)         | `make dev`                                          |
-| Test database (Neon `test` branch)   | `make test-db`, then add the printed line to `.env` |
-| All tests                            | `make test` (`make test-api` / `make test-web`)     |
-| Lint + typecheck                     | `make lint` (ruff, mypy, vue-tsc, prettier)         |
-| Format                               | `make fmt`                                          |
-| Regenerate TS API types              | `make gen-api`                                      |
-| Deploy (preview / production)        | `make deploy` / `make deploy-prod`                  |
-| dbt build                            | `make dbt-build`                                    |
-| Load sample promotions + build marts | `make seed`                                         |
+| Task                                 | Command                                                                       |
+| ------------------------------------ | ----------------------------------------------------------------------------- |
+| Install deps                         | `make install`                                                                |
+| Local Postgres (Docker)              | `cp .env.example .env` once, then `make db` (`make db-stop`, `make db-reset`) |
+| Run API (:8000) + UI (:5173)         | `make dev`                                                                    |
+| All tests                            | `make test` (`make test-api` / `make test-web`)                               |
+| Lint + typecheck                     | `make lint` (ruff, mypy, vue-tsc, prettier)                                   |
+| Format                               | `make fmt`                                                                    |
+| Regenerate TS API types              | `make gen-api`                                                                |
+| Deploy (preview / production)        | `make deploy` / `make deploy-prod`                                            |
+| dbt build                            | `make dbt-build`                                                              |
+| Load sample promotions + build marts | `make seed`                                                                   |
 
 Run Python through uv (`cd backend && uv run ...`) and JS through pnpm (`cd frontend && pnpm ...`). Never use pip or npm.
 
@@ -71,9 +70,19 @@ Run Python through uv (`cd backend && uv run ...`) and JS through pnpm (`cd fron
 
 1. **After changing any API route or model, run `make gen-api`.** The frontend uses the generated types in `frontend/src/lib/api/schema.d.ts`. Never edit that file by hand.
 2. Type everything: annotated Python signatures (mypy runs in `make lint`), `*Read` response models from `app/models.py`, and strict TypeScript.
-3. Tests cover use cases, not implementation details. Backend tests drive the API end to end against a real Postgres (the Neon `test` branch; each test starts from an empty database). Frontend tests render pages with the API client mocked. Add a regression test with every bug fix. Run `make lint test` before calling a task done.
+3. Tests cover use cases, not implementation details. Backend tests drive the API end to end against a real local Postgres (the `app_test` database; each test starts from an empty database). Frontend tests render pages with the API client mocked. Add a regression test with every bug fix. Run `make lint test` before calling a task done (see "Fast tests and experiments").
 4. Keep it simple: no background threads or in-process state that must survive between requests (serverless). Configuration comes from env vars via `app/config.py`.
 5. A hook auto-formats edited files (ruff for backend, prettier for frontend), so don't hand-format.
+
+## Fast tests and experiments
+
+- **Local only.** Development, tests, experiments and debugging run against local services only. Never use a cloud environment for them: no Neon projects or branches (not even `dev` or `test` branches), no Vercel preview or production deployments, and no cloud logs as a debugging loop. The cloud is for deployment, and only when the user asks for it.
+- **The full suite (`make test`) stays under 30s.** Exceed it only when strictly necessary (a big application), never for convenience.
+- **Run only what a change can affect** while iterating: one test file (`cd backend && uv run pytest tests/test_<area>.py`, `cd frontend && pnpm test <path>`), and `uv run pytest -m "not slow"` to skip tests marked `slow`. Run the full suite once, before calling the task done.
+- **Test only what adds value:** a use case users rely on, a bug you found (regression test), or a boundary that is easy to break. No duplicate coverage, no tests of internals.
+- **Design for cheap tests:** keep domain logic in modules with clear boundaries (plain data in, plain data out) so it tests without the database, network or framework. Keep end-to-end tests for the flows that cross boundaries. Here: promotion parsing and validation (`app/etl/promotions.py`) and the sample generator are pure; sources, dbt and the API are the boundaries.
+- **Experiments** (benchmarks, randomness or flakiness checks, tuning): start with a 30s budget and a cheap number of iterations, then grow exponentially (1, 3, 9, 27, …) only while results are inconclusive. Never run thousands of iterations to check randomness; use seeds (the sample source is seeded). Go past 30s only with concrete evidence, such as a suspected regression that only shows at scale.
+- **Stop what you start:** when the work is done, stop every server you launched (`make dev`, `make db-stop` for the database, …). The user starts them again when needed.
 
 ## Skills
 

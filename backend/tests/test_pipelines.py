@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 
@@ -49,6 +50,7 @@ def test_invalid_configuration_is_rejected(client: TestClient) -> None:
     assert client.get("/api/data/tables/raw/missing").status_code == 404
 
 
+@pytest.mark.slow
 def test_cron_runs_enabled_pipelines_then_builds_marts(client: TestClient) -> None:
     create_pipeline(client, "on", params={"history_days": 14})
     create_pipeline(client, "off", enabled=False)

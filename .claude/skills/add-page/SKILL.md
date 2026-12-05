@@ -33,4 +33,4 @@ description: Add a new page/view to the Vue frontend, wired to the typed API cli
 3. Register it in `frontend/src/router.ts`: `{ path: "/<name>", component: <Name>View, meta: { title: "<Title>" } }`. Routes with `meta.title` appear in the nav automatically.
 4. Test the page as a user sees it: `frontend/src/views/<Name>View.test.ts` renders the page with the `api` client mocked (copy `HomeView.test.ts`) and asserts on visible text for the loaded and error states. Put reusable pieces in `frontend/src/components/`.
 5. Style with Tailwind and the shared `.card`, `.btn`, `.btn-primary`, `.input` and `.table` classes.
-6. Run `make lint test`. Then check it in the browser with `make dev` and http://localhost:5173/<name>.
+6. While iterating, run only the page's test file (`cd frontend && pnpm test <path>`). Finish with `make lint test`. Then check it in the browser with `make dev` and http://localhost:5173/<name>, and stop the servers when you're done.

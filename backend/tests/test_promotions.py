@@ -71,6 +71,7 @@ def test_empty_database_returns_no_results(client: TestClient) -> None:
     assert catalog["issuers"] == [] and "supermarket" in catalog["categories"]
 
 
+@pytest.mark.slow
 def test_filter_by_my_wallet_and_estimate_savings(
     client: TestClient, feed: list[dict[str, Any]]
 ) -> None:
@@ -108,6 +109,7 @@ def test_filter_by_my_wallet_and_estimate_savings(
     assert catalog["networks"] == ["visa"]
 
 
+@pytest.mark.slow
 def test_withdrawn_promotions_stay_in_history_and_rank_banks(
     client: TestClient, feed: list[dict[str, Any]]
 ) -> None:
@@ -135,12 +137,3 @@ def test_withdrawn_promotions_stay_in_history_and_rank_banks(
     monthly = client.get("/api/insights/issuers/monthly", params={"amount": 10000}).json()
     assert {m["issuer"] for m in monthly} == {"Banco Norte", "Banco Sur"}
     assert client.get("/api/insights/issuers", params={"category": "gym"}).json() == []
-
-
-def test_sample_source_builds_a_ranking(client: TestClient) -> None:
-    body = {"name": "sample", "source": "sample_promotions", "params": {"history_days": 60}}
-    load(client, client.post("/api/pipelines", json=body).json()["id"])
-    ranking = client.get("/api/insights/issuers").json()
-    assert len(ranking) == 6
-    assert ranking == sorted(ranking, key=lambda s: -s["avg_daily_savings"])
-    assert search(client, amount=50000)
